@@ -29,6 +29,7 @@ Business Rules (Sales Details):
     - 04. If Price is '0' or NULL, calculate it using Sales / Quantity.
     - 05. If Price is negative, convert it to a positive value.
 ===============================================================================
+*/
 
 -- ====================================================================
 -- Checking 'bronze.crm_cust_info'
