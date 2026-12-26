@@ -43,7 +43,7 @@ The project consists of two parts: first building the data warehouse, then enabl
 
 ## Data Architecture (Medallion)
 
-[docs/data_architecture%20(medallion].png)
+[<docs/data_architecture (medallion].png>)
 
 This project follows the **Medallion Architecture**, a layered data design pattern that progressively improves data structure, cleanliness, and business usability:
 
@@ -104,7 +104,25 @@ sql_data_warehouse_project/
 
 ---
 
-## Pipeline Execution
+## Documentation (`docs/`)
+
+All supporting documentation, architecture diagrams (designed with **Draw.io**), and project specifications are stored in the `docs/` folder for easy reference by engineers, analysts, and stakeholders:
+
+| File | Type | Description |
+| :--- | :--- | :--- |
+| [Data Catalog — Gold Layer](docs/data_catalog_gold.md) | Markdown | Gold layer Star Schema Mermaid ER diagram, view purposes, column data types, and business descriptions. |
+| [Naming Conventions](docs/naming_conventions.md) | Markdown | Standards for `snake_case` naming, `<sourcesystem>_<entity>` tables, `dim_`/`fact_`/`report_` prefixes, `_key` surrogate keys, `dwh_` technical columns, and `load_<layer>` procedures. |
+| [Medallion Architecture Diagram](docs/data_architecture%20(medallion).png) | Draw.io (PNG) | High-level visual overview of the Bronze, Silver, and Gold layers. |
+| [ETL Process Flow](docs/extract_transform_load%20(ETL).png) | Draw.io (PNG) | End-to-end Extract, Transform, and Load flow from CRM/ERP CSV files through each warehouse layer. |
+| [Data Integration Diagram](docs/data_integration.png) | Draw.io (PNG) | Mapping of how CRM and ERP source tables relate and integrate via shared business keys. |
+| [Logical Data Model](docs/data_model%20(logical).png) | Draw.io (PNG) | Logical entity relationships and attribute grouping guiding the warehouse design. |
+| [Star Schema Data Flow](docs/data_flow%20(star_schema).png) | Draw.io (PNG) | Table and column lineage from cleansed Silver tables to Gold Star Schema views. |
+| [Project Requirements](docs/project_requirements.pdf) | PDF | Business stakeholder requirements covering Data Engineering and BI Analytics & Reporting. |
+| [Data Layer Overview](docs/project_datawarehouse%20(data_layer).pdf) | PDF | Detailed definitions of layer objectives, object types, load methods, transformations, and target audiences. |
+
+---
+
+## Pipeline Execution (`scripts/`)
 
 1. **Database & Schemas — `scripts/init_database_&_schemas.sql`**
    - Drops and recreates the `DataWarehouse` database (if it exists) and creates the `bronze`, `silver`, and `gold` schemas.
@@ -126,13 +144,13 @@ sql_data_warehouse_project/
 
 ## Data Quality Checks (`test/`)
 
-Run the corresponding validation script after each layer completes:
+The `test/` folder contains dedicated SQL validation scripts designed to catch data anomalies, broken relationships, and transformation issues immediately after each layer is loaded or rebuilt:
 
 | Script | When to Run | Key Checks Covered |
 | :--- | :--- | :--- |
-| `test/quality_checks_bronze.sql` | After `EXEC bronze.load_bronze;` | <ul><li><strong>`crm_cust_info`:</strong> Null/duplicate PK (`cst_id`); unwanted spaces (`cst_firstname`, `cst_lastname`); standardization (`cst_marital_status`, `cst_gndr`).</li><li><strong>`crm_prd_info`:</strong> Null/duplicate PK (`prd_id`); unwanted spaces (`prd_nm`); standardization (`prd_line`); PK-to-FK checks (category ID &amp; product key); invalid date orders (`prd_start_dt &gt; prd_end_dt` or `NULL` `prd_end_dt`); null/negative `prd_cost`.</li><li><strong>`crm_sales_details`:</strong> Null/duplicate check (`sls_ord_num`); PK-to-FK checks (`sls_prd_key`, `sls_cust_id`); invalid date format/length &amp; boundaries (`sls_order_dt`, `sls_ship_dt`, `sls_due_dt`); unusual date orders; business rules (`Sales = Quantity * Price`, no negative/`0`/`NULL`).</li><li><strong>`erp_cust_az12`:</strong> Standardization (`gen`); PK-to-FK check (`cid` with `'NAS%'` prefix handling); unusual birth dates (`&lt; '1926-01-01'` or `&gt; GETDATE()`).</li><li><strong>`erp_loc_a101`:</strong> Standardization (`cntry`); PK-to-FK check (`REPLACE(cid, '-', '')` vs. `cst_key`).</li><li><strong>`erp_px_cat_g1v2`:</strong> Unwanted spaces &amp; standardization (`cat`, `subcat`, `maintenance`).</li></ul> |
-| `test/quality_checks_silver.sql` | After `EXEC silver.load_silver;` | <ul><li><strong>`crm_cust_info`:</strong> Null/duplicate PK (`cst_id`); unwanted spaces (`cst_firstname`, `cst_lastname`); standardization (`cst_marital_status`, `cst_gndr` with `'n/a'` default).</li><li><strong>`crm_prd_info`:</strong> Null/duplicate PK (`prd_id`); unwanted spaces (`prd_nm`); standardization (`prd_line`); PK-to-FK checks against Silver tables; null/negative `prd_cost`; invalid date orders.</li><li><strong>`crm_sales_details`:</strong> Null check (`sls_ord_num`, allowing duplicates for multi-item orders); PK-to-FK checks (`sls_prd_key`, `sls_cust_id`); `DATE` boundaries (`'1900-01-01'`–`'2050-01-01'`); chronological orders (`order &lt;= ship &lt;= due`); business rules verification (`Sales = Quantity * Price`, strictly positive &amp; non-null).</li><li><strong>`erp_cust_az12`:</strong> Standardization (`gen`: `'Male'`, `'Female'`, `'n/a'`); PK-to-FK check (`cid` vs. `cst_key`); unusual birth dates.</li><li><strong>`erp_loc_a101`:</strong> Standardization (`cntry`); PK-to-FK check (`cid` vs. `cst_key`).</li><li><strong>`erp_px_cat_g1v2`:</strong> Unwanted spaces &amp; standardization (`cat`, `subcat`, `maintenance`).</li></ul> |
-| `test/quality_checks_gold.sql` | After `scripts/gold/ddl_gold.sql` | <ul><li><strong>`gold.dim_customers`:</strong> Surrogate key uniqueness &amp; non-null (`customer_key`); post-join `cst_id` uniqueness; CRM vs. ERP `gender` integration consistency (`'n/a'` default).</li><li><strong>`gold.dim_products`:</strong> Surrogate key uniqueness &amp; non-null (`product_key`); active/current products filter (`prd_end_dt IS NULL`); post-join `prd_key` uniqueness.</li><li><strong>`gold.fact_sales`:</strong> Fact-to-dimension referential integrity (`LEFT JOIN` to `dim_customers` and `dim_products` with no `NULL` surrogate keys).</li></ul> |
+| `test/quality_checks_bronze.sql` | After `EXEC bronze.load_bronze;` | Profiles raw source data before Silver ETL:<ul><li>Duplicate or missing primary keys</li><li>Unwanted leading/trailing whitespace</li><li>Inconsistent categorical values</li><li>Unmatched foreign key references</li><li>Invalid date formats and ranges</li><li>Negative or null numeric values</li><li>Sales business rule violations</li></ul><strong>Tables checked:</strong><ul><li>`bronze.crm_cust_info`</li><li>`bronze.crm_prd_info`</li><li>`bronze.crm_sales_details`</li><li>`bronze.erp_cust_az12`</li><li>`bronze.erp_loc_a101`</li><li>`bronze.erp_px_cat_g1v2`</li></ul> |
+| `test/quality_checks_silver.sql` | After `EXEC silver.load_silver;` | Verifies post-ETL data correctness:<ul><li>Unique and non-null primary keys</li><li>Trimmed string values</li><li>Standardized categorical values (`'n/a'` default for missing values)</li><li>Intact cross-table references</li><li>Valid date boundaries and chronological orders</li><li>Full compliance with sales calculation rules</li></ul><strong>Tables checked:</strong><ul><li>`silver.crm_cust_info`</li><li>`silver.crm_prd_info`</li><li>`silver.crm_sales_details`</li><li>`silver.erp_cust_az12`</li><li>`silver.erp_loc_a101`</li><li>`silver.erp_px_cat_g1v2`</li></ul> |
+| `test/quality_checks_gold.sql` | After `scripts/gold/ddl_gold.sql` | Validates the analytical Star Schema:<ul><li>Surrogate key uniqueness</li><li>Preventing duplicate records after CRM/ERP joins</li><li>Confirming source integration precedence rules</li><li>Verifying active-only product filtering</li><li>Ensuring referential integrity between facts and dimensions</li></ul><strong>Views checked:</strong><ul><li>`gold.dim_customers`</li><li>`gold.dim_products`</li><li>`gold.fact_sales`</li></ul> |
 
 ---
 
