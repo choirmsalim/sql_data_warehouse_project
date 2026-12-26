@@ -43,7 +43,9 @@ The project consists of two parts: first building the data warehouse, then enabl
 
 ## Data Architecture (Medallion)
 
-[<docs/data_architecture (medallion].png>)
+[docs/data_architecture%20%28medallion%29.png]
+
+<img src="docs/data_architecture%20(medallion).png" alt="Medallion Architecture" width="100%">
 
 This project follows the **Medallion Architecture**, a layered data design pattern that progressively improves data structure, cleanliness, and business usability:
 
@@ -146,11 +148,11 @@ All supporting documentation, architecture diagrams (designed with **Draw.io**),
 
 The `test/` folder contains dedicated SQL validation scripts designed to catch data anomalies, broken relationships, and transformation issues immediately after each layer is loaded or rebuilt:
 
-| Script | When to Run | Key Checks Covered |
-| :--- | :--- | :--- |
-| `test/quality_checks_bronze.sql` | After `EXEC bronze.load_bronze;` | Profiles raw source data before Silver ETL:<ul><li>Duplicate or missing primary keys</li><li>Unwanted leading/trailing whitespace</li><li>Inconsistent categorical values</li><li>Unmatched foreign key references</li><li>Invalid date formats and ranges</li><li>Negative or null numeric values</li><li>Sales business rule violations</li></ul><strong>Tables checked:</strong><ul><li>`bronze.crm_cust_info`</li><li>`bronze.crm_prd_info`</li><li>`bronze.crm_sales_details`</li><li>`bronze.erp_cust_az12`</li><li>`bronze.erp_loc_a101`</li><li>`bronze.erp_px_cat_g1v2`</li></ul> |
-| `test/quality_checks_silver.sql` | After `EXEC silver.load_silver;` | Verifies post-ETL data correctness:<ul><li>Unique and non-null primary keys</li><li>Trimmed string values</li><li>Standardized categorical values (`'n/a'` default for missing values)</li><li>Intact cross-table references</li><li>Valid date boundaries and chronological orders</li><li>Full compliance with sales calculation rules</li></ul><strong>Tables checked:</strong><ul><li>`silver.crm_cust_info`</li><li>`silver.crm_prd_info`</li><li>`silver.crm_sales_details`</li><li>`silver.erp_cust_az12`</li><li>`silver.erp_loc_a101`</li><li>`silver.erp_px_cat_g1v2`</li></ul> |
-| `test/quality_checks_gold.sql` | After `scripts/gold/ddl_gold.sql` | Validates the analytical Star Schema:<ul><li>Surrogate key uniqueness</li><li>Preventing duplicate records after CRM/ERP joins</li><li>Confirming source integration precedence rules</li><li>Verifying active-only product filtering</li><li>Ensuring referential integrity between facts and dimensions</li></ul><strong>Views checked:</strong><ul><li>`gold.dim_customers`</li><li>`gold.dim_products`</li><li>`gold.fact_sales`</li></ul> |
+| Script | When to Run | Key Checks Covered | Tables / Views Checked |
+| :--- | :--- | :--- | :--- |
+| `test/quality_checks_bronze.sql` | After `EXEC bronze.load_bronze;` | Profiles raw source data before Silver ETL:<ul><li>Duplicate or missing primary keys</li><li>Unwanted leading/trailing whitespace</li><li>Inconsistent categorical values</li><li>Unmatched foreign key references</li><li>Invalid date formats and ranges</li><li>Negative or null numeric values</li><li>Sales business rule violations</li></ul> | <ul><li>`bronze.crm_cust_info`</li><li>`bronze.crm_prd_info`</li><li>`bronze.crm_sales_details`</li><li>`bronze.erp_cust_az12`</li><li>`bronze.erp_loc_a101`</li><li>`bronze.erp_px_cat_g1v2`</li></ul> |
+| `test/quality_checks_silver.sql` | After `EXEC silver.load_silver;` | Verifies post-ETL data correctness:<ul><li>Unique and non-null primary keys</li><li>Trimmed string values</li><li>Standardized categorical values (`'n/a'` default for missing values)</li><li>Intact cross-table references</li><li>Valid date boundaries and chronological orders</li><li>Full compliance with sales calculation rules</li></ul> | <ul><li>`silver.crm_cust_info`</li><li>`silver.crm_prd_info`</li><li>`silver.crm_sales_details`</li><li>`silver.erp_cust_az12`</li><li>`silver.erp_loc_a101`</li><li>`silver.erp_px_cat_g1v2`</li></ul> |
+| `test/quality_checks_gold.sql` | After `scripts/gold/ddl_gold.sql` | Validates the analytical Star Schema:<ul><li>Surrogate key uniqueness</li><li>Preventing duplicate records after CRM/ERP joins</li><li>Confirming source integration precedence rules</li><li>Verifying active-only product filtering</li><li>Ensuring referential integrity between facts and dimensions</li></ul> | <ul><li>`gold.dim_customers`</li><li>`gold.dim_products`</li><li>`gold.fact_sales`</li></ul> |
 
 ---
 
